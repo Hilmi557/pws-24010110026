@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
+#[Fillable(['code', 'name'])]
 class Province extends Model
 {
-    protected $fillable = [
-        'code',
-        'name',
-    ];
+    use SoftDeletes;
+
+    public function cities()
+    {
+        return $this->hasMany(City::class);
+    }
 }

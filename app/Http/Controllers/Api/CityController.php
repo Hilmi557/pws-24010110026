@@ -3,47 +3,58 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CityRequest;
+use App\Http\Resources\CityResource;
+use App\Models\City;
+use App\Models\Province;
 use Illuminate\Http\Request;
 
 class CityController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        return CityResource::collection(
+            City::with('province')
+                ->orderBy('code')
+                ->paginate(10)
+        );
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function citiesByProvince(Province $province)
     {
-        //
+        return CityResource::collection(
+            $province->cities()
+                ->with('province')
+                ->orderBy('code')
+                ->paginate(10)
+        );
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(City $city)
     {
-        //
+        return new CityResource($city->load('province'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function store(CityRequest $request)
     {
-        //
+        $city = City::create($request->validated());
+
+        return new CityResource($city->load('province'));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function update(CityRequest $request, City $city)
     {
-        //
+        $city->update($request->validated());
+
+        return new CityResource($city->load('province'));
+    }
+
+    public function destroy(City $city)
+    {
+        $city->delete();
+
+        return response()->json([
+            'message' => 'City deleted successfully',
+        ]);
     }
 }
