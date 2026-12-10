@@ -7,7 +7,6 @@ use App\Http\Requests\CityRequest;
 use App\Http\Resources\CityResource;
 use App\Models\City;
 use App\Models\Province;
-use Illuminate\Http\Request;
 
 class CityController extends Controller
 {
@@ -39,7 +38,9 @@ class CityController extends Controller
     {
         $city = City::create($request->validated());
 
-        return new CityResource($city->load('province'));
+        return (new CityResource($city->load('province')))
+            ->response()
+            ->setStatusCode(201);
     }
 
     public function update(CityRequest $request, City $city)
@@ -51,10 +52,14 @@ class CityController extends Controller
 
     public function destroy(City $city)
     {
+        abort_if(
+            $city->districts()->exists(),
+            409,
+            'City still has districts.'
+        );
+
         $city->delete();
 
-        return response()->json([
-            'message' => 'City deleted successfully',
-        ]);
+        return response()->noContent();
     }
 }
