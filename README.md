@@ -1,58 +1,163 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# REST API Wilayah Laravel
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Identitas Mahasiswa
 
-## About Laravel
+| Keterangan         | Informasi             |
+| ------------------ | --------------------- |
+| Nama               | Hilmi Syakbana        |
+| NIM                | 24010110026           |
+| Mata Kuliah        | Praktikum Web Service |
+| Framework          | Laravel 13            |
+| Bahasa Pemrograman | PHP                   |
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Deskripsi Proyek
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Proyek ini merupakan implementasi REST API pengelolaan data wilayah administratif menggunakan framework Laravel.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+API menyediakan tiga sumber data utama, yaitu:
 
-## Learning Laravel
+1. **Province**: Mengelola data provinsi.
+2. **City**: Mengelola data kabupaten/kota beserta relasinya dengan provinsi.
+3. **District**: Mengelola data kecamatan beserta relasinya dengan kabupaten/kota.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+API mendukung operasi CRUD (Create, Read, Update, Delete), validasi data, relasi antartabel, pagination, serta soft delete.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Penentuan Provinsi Berdasarkan NIM
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Penentuan provinsi dilakukan menggunakan dua digit terakhir NIM dengan rumus:
 
-## Agentic Development
+`(26 mod 38) + 1 = 27`
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Berdasarkan hasil perhitungan tersebut, provinsi yang diperoleh adalah **Sulawesi Selatan** dengan kode provinsi **73**.
 
-```bash
-composer require laravel/boost --dev
+## Teknologi yang Digunakan
 
-php artisan boost:install
-```
+- PHP 8.5
+- Laravel 13
+- MySQL
+- Composer
+- Postman
+- Git dan GitHub
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Instalasi dan Menjalankan Proyek
 
-## Contributing
+1. Clone repository:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+   ```bash
+   git clone https://github.com/Hilmi557/pws-24010110026.git
+   ```
+2. Masuk ke direktori proyek:
 
-## Code of Conduct
+   ```bash
+   cd pws-24010110026
+   ```
+3. Install dependency:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+   ```bash
+   composer install
+   ```
+4. Salin file konfigurasi:
 
-## Security Vulnerabilities
+   ```bash
+   cp .env.example .env
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+   Pada Windows PowerShell, dapat menggunakan:
 
-## License
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+5. Buat application key:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+   ```bash
+   php artisan key:generate
+   ```
+6. Sesuaikan konfigurasi database pada file `.env`.
+7. Jalankan migrasi dan seeder:
+
+   ```bash
+   php artisan migrate --seed
+   ```
+8. Jalankan server Laravel:
+
+   ```bash
+   php artisan serve
+   ```
+
+API dapat diakses melalui:
+
+`http://127.0.0.1:8000/api`
+
+## Daftar Endpoint API
+
+Semua endpoint menggunakan prefix `/api`.
+
+### 1. Province
+
+| Method    | Endpoint                         | Fungsi                                |
+| --------- | -------------------------------- | ------------------------------------- |
+| GET       | `/provinces`                   | Menampilkan seluruh provinsi          |
+| POST      | `/provinces`                   | Menambahkan provinsi                  |
+| GET       | `/provinces/{province}`        | Menampilkan detail provinsi           |
+| PUT/PATCH | `/provinces/{province}`        | Memperbarui provinsi                  |
+| DELETE    | `/provinces/{province}`        | Menghapus provinsi                    |
+| GET       | `/provinces/{province}/cities` | Menampilkan kota berdasarkan provinsi |
+
+### 2. City
+
+| Method    | Endpoint                     | Fungsi                                 |
+| --------- | ---------------------------- | -------------------------------------- |
+| GET       | `/cities`                  | Menampilkan seluruh kota               |
+| POST      | `/cities`                  | Menambahkan kota                       |
+| GET       | `/cities/{city}`           | Menampilkan detail kota                |
+| PUT/PATCH | `/cities/{city}`           | Memperbarui kota                       |
+| DELETE    | `/cities/{city}`           | Menghapus kota                         |
+| GET       | `/cities/{city}/districts` | Menampilkan kecamatan berdasarkan kota |
+
+### 3. District
+
+| Method    | Endpoint                  | Fungsi                        |
+| --------- | ------------------------- | ----------------------------- |
+| GET       | `/districts`            | Menampilkan seluruh kecamatan |
+| POST      | `/districts`            | Menambahkan kecamatan         |
+| GET       | `/districts/{district}` | Menampilkan detail kecamatan  |
+| PUT/PATCH | `/districts/{district}` | Memperbarui kecamatan         |
+| DELETE    | `/districts/{district}` | Menghapus kecamatan           |
+
+## Ketentuan API
+
+- Data ditampilkan menggunakan pagination sebanyak 10 data per halaman.
+- Data kota memiliki relasi dengan provinsi.
+- Data kecamatan memiliki relasi dengan kota.
+- Validasi dilakukan menggunakan Form Request.
+- API Resource digunakan untuk mengatur format respons JSON.
+- Penghapusan data menggunakan mekanisme Soft Delete.
+- Kota yang masih memiliki kecamatan tidak dapat dihapus.
+- Provinsi yang masih memiliki kota tidak dapat dihapus.
+- Penghapusan data induk yang masih memiliki data anak menghasilkan HTTP `409 Conflict`.
+- Data yang tidak ditemukan menghasilkan HTTP `404 Not Found`.
+- Data yang tidak memenuhi validasi menghasilkan HTTP `422 Unprocessable Content`.
+
+## Pengujian API
+
+Pengujian endpoint dilakukan menggunakan Postman, meliputi:
+
+- GET seluruh data dan detail data.
+- GET data berdasarkan relasi induk.
+- POST data baru.
+- Validasi data duplikat.
+- Validasi foreign key.
+- PUT untuk pembaruan seluruh data.
+- PATCH untuk pembaruan sebagian data.
+- DELETE menggunakan Soft Delete.
+- Pengujian pembatasan penghapusan data induk.
+
+## Repository GitHub
+
+Repository proyek:
+
+https://github.com/Hilmi557/pws-24010110026
+
+## Penutup
+
+Proyek ini dibuat sebagai bagian dari tugas praktikum Web Service untuk menerapkan konsep REST API menggunakan Laravel, termasuk routing, controller, model, migration, seeder, Form Request, API Resource, relasi database, serta pengujian endpoint menggunakan Postman.
