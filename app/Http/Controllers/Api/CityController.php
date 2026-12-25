@@ -7,6 +7,7 @@ use App\Http\Requests\CityRequest;
 use App\Http\Resources\CityResource;
 use App\Models\City;
 use App\Models\Province;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class CityController extends Controller
 {
@@ -62,4 +63,21 @@ class CityController extends Controller
 
         return response()->noContent();
     }
+
+
+        public function restore($id)
+    {
+    $city = City::onlyTrashed()->findOrFail($id);
+
+    if ($city->province()->withTrashed()->first()?->trashed()) {
+        return response()->json([
+            'message' => 'Province is deleted.'
+        ], 409);
+    }
+
+    $city->restore();
+
+    return new CityResource($city->load('province'));
+    }
+
 }

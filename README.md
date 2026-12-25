@@ -20,7 +20,7 @@ API menyediakan tiga sumber data utama, yaitu:
 2. **City**: Mengelola data kabupaten/kota beserta relasinya dengan provinsi.
 3. **District**: Mengelola data kecamatan beserta relasinya dengan kabupaten/kota.
 
-API mendukung operasi CRUD (Create, Read, Update, Delete), validasi data, relasi antartabel, pagination, serta soft delete.
+API mendukung operasi CRUD (Create, Read, Update, Delete), validasi data, relasi antartabel, pagination, soft delete, autentikasi JWT, dan pembatasan hak akses berdasarkan role pengguna.
 
 ## Penentuan Provinsi Berdasarkan NIM
 
@@ -36,6 +36,7 @@ Berdasarkan hasil perhitungan tersebut, provinsi yang diperoleh adalah **Sulawes
 - Laravel 13
 - MySQL
 - Composer
+- JWT Authentication
 - Postman
 - Git dan GitHub
 
@@ -62,7 +63,7 @@ Berdasarkan hasil perhitungan tersebut, provinsi yang diperoleh adalah **Sulawes
    cp .env.example .env
    ```
 
-   Pada Windows PowerShell, dapat menggunakan:
+   Pada Windows PowerShell:
 
    ```powershell
    Copy-Item .env.example .env
@@ -72,13 +73,18 @@ Berdasarkan hasil perhitungan tersebut, provinsi yang diperoleh adalah **Sulawes
    ```bash
    php artisan key:generate
    ```
-6. Sesuaikan konfigurasi database pada file `.env`.
-7. Jalankan migrasi dan seeder:
+6. Buat JWT secret:
+
+   ```bash
+   php artisan jwt:secret
+   ```
+7. Sesuaikan konfigurasi database pada file `.env`.
+8. Jalankan migrasi dan seeder:
 
    ```bash
    php artisan migrate --seed
    ```
-8. Jalankan server Laravel:
+9. Jalankan server Laravel:
 
    ```bash
    php artisan serve
@@ -113,16 +119,18 @@ Semua endpoint menggunakan prefix `/api`.
 | PUT/PATCH | `/cities/{city}`           | Memperbarui kota                       |
 | DELETE    | `/cities/{city}`           | Menghapus kota                         |
 | GET       | `/cities/{city}/districts` | Menampilkan kecamatan berdasarkan kota |
+| POST      | `/cities/{id}/restore`     | Memulihkan data kota yang dihapus      |
 
 ### 3. District
 
-| Method    | Endpoint                  | Fungsi                        |
-| --------- | ------------------------- | ----------------------------- |
-| GET       | `/districts`            | Menampilkan seluruh kecamatan |
-| POST      | `/districts`            | Menambahkan kecamatan         |
-| GET       | `/districts/{district}` | Menampilkan detail kecamatan  |
-| PUT/PATCH | `/districts/{district}` | Memperbarui kecamatan         |
-| DELETE    | `/districts/{district}` | Menghapus kecamatan           |
+| Method    | Endpoint                    | Fungsi                                 |
+| --------- | --------------------------- | -------------------------------------- |
+| GET       | `/districts`              | Menampilkan seluruh kecamatan          |
+| POST      | `/districts`              | Menambahkan kecamatan                  |
+| GET       | `/districts/{district}`   | Menampilkan detail kecamatan           |
+| PUT/PATCH | `/districts/{district}`   | Memperbarui kecamatan                  |
+| DELETE    | `/districts/{district}`   | Menghapus kecamatan                    |
+| POST      | `/districts/{id}/restore` | Memulihkan data kecamatan yang dihapus |
 
 ## Ketentuan API
 
@@ -138,7 +146,114 @@ Semua endpoint menggunakan prefix `/api`.
 - Data yang tidak ditemukan menghasilkan HTTP `404 Not Found`.
 - Data yang tidak memenuhi validasi menghasilkan HTTP `422 Unprocessable Content`.
 
-## Pengujian API
+## Keamanan API dengan JWT dan Hak Akses (Tugas 3)
+
+### 1. Autentikasi JWT
+
+API menggunakan JSON Web Token (JWT) untuk mengamankan endpoint wilayah.
+
+Endpoint autentikasi:
+
+| Method | Endpoint          | Fungsi                      |
+| ------ | ----------------- | --------------------------- |
+| POST   | `/auth/login`   | Login dan mendapatkan token |
+| POST   | `/auth/logout`  | Logout                      |
+| GET    | `/auth/me`      | Melihat informasi pengguna  |
+| POST   | `/auth/refresh` | Memperbarui token           |
+
+Setiap request ke endpoint wilayah wajib menggunakan Bearer Token, kecuali endpoint login dan refresh.
+
+### 2. Akun Pengguna
+
+Berikut akun yang digunakan untuk pengujian:
+
+| Role     | Email                | Password    |
+| -------- | -------------------- | ----------- |
+| Admin    | admin@example.com    | admin123    |
+| Operator | operator@example.com | operator123 |
+| User     | user@example.com     | user123     |
+
+### 3. Pembagian Hak Akses
+
+| Aktivitas                        | Admin | Operator | User  |
+| -------------------------------- | ----- | -------- | ----- |
+| Melihat Province, City, District | Ya    | Ya       | Ya    |
+| Mengelola Province               | Ya    | Tidak    | Tidak |
+| Mengelola City                   | Ya    | Ya       | Tidak |
+| Mengelola District               | Ya    | Ya       | Tidak |
+| Restore City dan District        | Ya    | Tidak    | Tidak |
+
+### 4. Gate dan Middleware
+
+API menggunakan tiga Gate untuk mengatur hak akses pengguna:
+
+- `manage-provinces`: hanya Admin yang dapat mengelola data Province.
+- `manage-regions`: Admin dan Operator dapat mengelola data City dan District.
+- `restore-regions`: hanya Admin yang dapat melakukan restore City dan District.
+
+Middleware `auth:api` digunakan untuk melindungi seluruh endpoint wilayah agar hanya dapat diakses oleh pengguna yang memiliki token JWT valid.
+
+### 5. Endpoint Restore
+
+Fitur restore digunakan untuk memulihkan data yang sebelumnya dihapus menggunakan Soft Delete.
+
+| Method | Endpoint                    | Fungsi                   |
+| ------ | --------------------------- | ------------------------ |
+| POST   | `/cities/{id}/restore`    | Memulihkan data City     |
+| POST   | `/districts/{id}/restore` | Memulihkan data District |
+
+Kedua endpoint hanya dapat diakses oleh Admin.
+
+Sebelum melakukan restore, sistem memeriksa status data induk. Jika data induk masih terhapus, sistem memberikan respons `409 Conflict`.
+
+### 6. Contoh Respons API
+
+**Berhasil (200 OK)**
+
+Data berhasil dipulihkan oleh Admin.
+
+**Tidak memiliki hak akses (403 Forbidden)**
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+```
+
+**Belum login atau token tidak valid (401 Unauthorized)**
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**Data induk masih terhapus (409 Conflict)**
+
+Contoh respons ketika City masih terhapus saat melakukan restore District:
+
+```json
+{
+  "message": "City is deleted."
+}
+```
+
+### 7. Pengujian API Tugas 3
+
+Pengujian dilakukan menggunakan Postman, meliputi:
+
+- Login menggunakan akun Admin, Operator, dan User.
+- Pengujian autentikasi JWT.
+- Pengujian akses baca untuk ketiga role.
+- Pengujian hak akses pengelolaan Province.
+- Pengujian hak akses pengelolaan City dan District.
+- Pengujian restore City dan District oleh Admin.
+- Pengujian penolakan restore oleh Operator.
+- Pengujian penolakan restore oleh User.
+- Pengujian akses tanpa token.
+- Pemeriksaan middleware pada seluruh route API.
+
+## Pengujian API Tugas 1 dan 2
 
 Pengujian endpoint dilakukan menggunakan Postman, meliputi:
 
@@ -160,4 +275,8 @@ https://github.com/Hilmi557/pws-24010110026
 
 ## Penutup
 
-Proyek ini dibuat sebagai bagian dari tugas praktikum Web Service untuk menerapkan konsep REST API menggunakan Laravel, termasuk routing, controller, model, migration, seeder, Form Request, API Resource, relasi database, serta pengujian endpoint menggunakan Postman.
+Proyek ini dibuat sebagai bagian dari tugas Praktikum Web Service untuk menerapkan konsep REST API menggunakan framework Laravel.
+
+Melalui proyek ini diterapkan berbagai konsep pengembangan web service, meliputi routing, controller, model, migration, seeder, Form Request, API Resource, relasi database, pagination, soft delete, autentikasi JWT, middleware, Gate, serta pembatasan hak akses berdasarkan role pengguna.
+
+Pengujian dilakukan menggunakan Postman untuk memastikan setiap endpoint berjalan sesuai fungsi dan hak akses yang telah ditentukan.
